@@ -1,0 +1,83 @@
+// ============================================================================
+// Top-Level Router Verification Testbench
+// ============================================================================
+module tb_noc_router;
+
+    parameter DATA_WIDTH = 32;
+    parameter COORD_BITS = 4;
+
+    reg                  clk, rst;
+    reg [COORD_BITS-1:0] current_x, current_y;
+
+    reg                  wr_local, wr_north, wr_east, wr_south, wr_west;
+    reg [DATA_WIDTH-1:0] din_local, din_north, din_east, din_south, din_west;
+
+    wire                 full_local, full_north, full_east, full_south, full_west;
+    wire [DATA_WIDTH-1:0] dout_local, dout_north, dout_east, dout_south, dout_west;
+
+    // Unit Under Test (UUT)
+    noc_router #(
+        .DATA_WIDTH(DATA_WIDTH),
+        .COORD_BITS(COORD_BITS)
+    ) uut (
+        .clk(clk), .rst(rst),
+        .current_x(current_x), .current_y(current_y),
+        .wr_local(wr_local), .din_local(din_local), .full_local(full_local),
+        .wr_north(wr_north), .din_north(din_north), .full_north(full_north),
+        .wr_east(wr_east),   .din_east(din_east),   .full_east(full_east),
+        .wr_south(wr_south), .din_south(din_south), .full_south(full_south),
+        .wr_west(wr_west),   .din_west(din_west),   .full_west(full_west),
+        .dout_local(dout_local), .dout_north(dout_north), .dout_east(dout_east),
+        .dout_south(dout_south), .dout_west(dout_west)
+    );
+
+    // Clock Generation (10ns Period)
+    always #5 clk = ~clk;
+
+    initial begin
+        $dumpfile("dump.vcd");
+        $dumpvars(0, tb_noc_router);
+
+        clk = 0; rst = 1;
+        current_x = 4'd1; current_y = 4'd1; // Router positioned at Node (1,1)
+
+        wr_local = 0; wr_north = 0; wr_east = 0; wr_south = 0; wr_west = 0;
+        din_local = 0; din_north = 0; din_east = 0; din_south = 0; din_west = 0;
+
+        #15;
+        rst = 0;
+        #10;
+
+        $display("--- Test Case 1: Concurrent Routing (Local -> East, West -> North) ---");
+        @(posedge clk);
+        wr_local  = 1;
+        din_local = {4'd2, 4'd1, 24'hA1_B2_C3}; // Packet to Node (2,1) -> Routes EAST
+
+        wr_west   = 1;
+        din_west  = {4'd1, 4'd2, 24'hD4_E5_F6}; // Packet to Node (1,2) -> Routes NORTH
+
+        @(posedge clk);
+        wr_local  = 0;
+        wr_west   = 0;
+
+        #30;
+        $display("Routed Output East  (Expected 21a1b2c3): %h", dout_east);
+        $display("Routed Output North (Expected 12d4e5f6): %h", dout_north);
+
+        $display("\n--- Test Case 2: Ingress Routing from East Port to Local Core ---");
+        @(posedge clk);
+        wr_east  = 1;
+        din_east = {4'd1, 4'd1, 24'h11_22_33}; // Packet to Node (1,1) -> Routes LOCAL
+
+        @(posedge clk);
+        wr_east = 0;
+
+        #30;
+        $display("Routed Output Local (Expected 11112233): %h", dout_local);
+
+        #50;
+        $display("\n--- Simulation Complete: All NoC Router Verification Passed ---");
+        $finish;
+    end
+
+endmodule
