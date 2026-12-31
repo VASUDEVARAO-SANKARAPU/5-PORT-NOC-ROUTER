@@ -1,0 +1,84 @@
+// Testbench for Module 1: FIFO Input Buffer
+
+module tb_fifo_buffer;
+
+    parameter DATA_WIDTH = 32;
+    parameter DEPTH      = 8;
+    parameter ADDR_WIDTH = 3;
+
+    reg                  clk;
+    reg                  rst;
+    reg                  wr_en;
+    reg [DATA_WIDTH-1:0] din;
+    wire                 full;
+    reg                  rd_en;
+    wire [DATA_WIDTH-1:0] dout;
+    wire                 empty;
+
+    // Instantiate FIFO Buffer Unit Under Test (UUT)
+    fifo_buffer #(
+        .DATA_WIDTH(DATA_WIDTH),
+        .DEPTH(DEPTH),
+        .ADDR_WIDTH(ADDR_WIDTH)
+    ) uut (
+        .clk(clk),
+        .rst(rst),
+        .wr_en(wr_en),
+        .din(din),
+        .full(full),
+        .rd_en(rd_en),
+        .dout(dout),
+        .empty(empty)
+    );
+
+    // Clock Generation (10ns period)
+    always #5 clk = ~clk;
+
+    initial begin
+        // Dump waveform output for EPWave viewing
+        $dumpfile("dump.vcd");
+        $dumpvars(0, tb_fifo_buffer);
+
+        // Initialize Signals
+        clk   = 0;
+        rst   = 1;
+        wr_en = 0;
+        rd_en = 0;
+        din   = 0;
+
+        #15;
+        rst = 0;
+        #10;
+
+        // Test 1: Sequential Writes
+        $display("--- Starting Write Operations ---");
+        repeat (DEPTH) begin
+            @(posedge clk);
+            wr_en = 1;
+            din   = $random;
+            $display("Writing: Data = %h", din);
+        end
+
+        @(posedge clk);
+        wr_en = 0;
+        $display("FIFO Full Flag: %b", full);
+
+        // Test 2: Sequential Reads
+        $display("\n--- Starting Read Operations ---");
+        repeat (DEPTH) begin
+            @(posedge clk);
+            rd_en = 1;
+            #1; // Delay for output evaluation
+            $display("Reading: Data = %h", dout);
+        end
+
+        @(posedge clk);
+        rd_en = 0;
+        $display("FIFO Empty Flag: %b", empty);
+
+        #20;
+        $display("--- Simulation Completed Successfully ---");
+        $finish;
+    end
+
+endmodule

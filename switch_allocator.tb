@@ -1,0 +1,56 @@
+// Testbench for Module 3: Round-Robin Arbiter
+
+module tb_round_robin_arbiter;
+
+    reg        clk;
+    reg        rst;
+    reg  [4:0] request;
+    wire [4:0] grant;
+
+    round_robin_arbiter uut (
+        .clk(clk),
+        .rst(rst),
+        .request(request),
+        .grant(grant)
+    );
+
+    always #5 clk = ~clk;
+
+    initial begin
+        $dumpfile("dump.vcd");
+        $dumpvars(0, tb_round_robin_arbiter);
+
+        clk     = 0;
+        rst     = 1;
+        request = 5'b00000;
+
+        #15;
+        rst = 0;
+        #10;
+
+        // Test Contention: All 5 ports requesting simultaneously
+        $display("--- Test Case 1: Continuous Contention (All ports requesting) ---");
+        request = 5'b11111;
+
+        repeat (6) begin
+            @(posedge clk);
+            #1;
+            $display("Request: %b | Grant: %b", request, grant);
+        end
+
+        // Test Case 2: Sparse Requests (Only North [0] and South [2])
+        $display("\n--- Test Case 2: Sparse Requests ---");
+        request = 5'b00101;
+
+        repeat (4) begin
+            @(posedge clk);
+            #1;
+            $display("Request: %b | Grant: %b", request, grant);
+        end
+
+        #20;
+        $display("--- Arbiter Simulation Completed ---");
+        $finish;
+    end
+
+endmodule

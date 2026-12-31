@@ -1,0 +1,77 @@
+// Testbench for Module 2: Routing Computation Unit (XY Routing)
+
+module tb_routing_computation;
+
+    parameter ADDR_WIDTH = 2;
+
+    reg  [ADDR_WIDTH-1:0] current_x;
+    reg  [ADDR_WIDTH-1:0] current_y;
+    reg  [ADDR_WIDTH-1:0] dest_x;
+    reg  [ADDR_WIDTH-1:0] dest_y;
+    wire [2:0]            dest_port;
+
+    // Direction labels for display
+    reg [39:0] port_name;
+
+    routing_computation #(
+        .ADDR_WIDTH(ADDR_WIDTH)
+    ) uut (
+        .current_x(current_x),
+        .current_y(current_y),
+        .dest_x(dest_x),
+        .dest_y(dest_y),
+        .dest_port(dest_port)
+    );
+
+    // Translate port code to readable string
+    always @(*) begin
+        case (dest_port)
+            3'b000: port_name = "LOCAL";
+            3'b001: port_name = "NORTH";
+            3'b010: port_name = "EAST ";
+            3'b011: port_name = "SOUTH";
+            3'b100: port_name = "WEST ";
+            default: port_name = "UNKNW";
+        endcase
+    end
+
+    initial begin
+        $dumpfile("dump.vcd");
+        $dumpvars(0, tb_routing_computation);
+
+        // Assume router is placed at coordinates (X=1, Y=1)
+        current_x = 2'd1;
+        current_y = 2'd1;
+
+        $display("--- Starting Routing Computation Tests (Current Node: [1,1]) ---");
+
+        // Test 1: Route to Local Core (Dest: [1,1])
+        dest_x = 2'd1; dest_y = 2'd1; #10;
+        $display("Dest: [%0d,%0d] -> Output Port: %s (Encoded: %b)", dest_x, dest_y, port_name, dest_port);
+
+        // Test 2: Route East (Dest: [2,1])
+        dest_x = 2'd2; dest_y = 2'd1; #10;
+        $display("Dest: [%0d,%0d] -> Output Port: %s (Encoded: %b)", dest_x, dest_y, port_name, dest_port);
+
+        // Test 3: Route West (Dest: [0,1])
+        dest_x = 2'd0; dest_y = 2'd1; #10;
+        $display("Dest: [%0d,%0d] -> Output Port: %s (Encoded: %b)", dest_x, dest_y, port_name, dest_port);
+
+        // Test 4: Route North (Dest: [1,2])
+        dest_x = 2'd1; dest_y = 2'd2; #10;
+        $display("Dest: [%0d,%0d] -> Output Port: %s (Encoded: %b)", dest_x, dest_y, port_name, dest_port);
+
+        // Test 5: Route South (Dest: [1,0])
+        dest_x = 2'd1; dest_y = 2'd0; #10;
+        $display("Dest: [%0d,%0d] -> Output Port: %s (Encoded: %b)", dest_x, dest_y, port_name, dest_port);
+
+        // Test 6: Route Diagonal [2,2] (Must resolve X first -> EAST)
+        dest_x = 2'd2; dest_y = 2'd2; #10;
+        $display("Dest: [%0d,%0d] -> Output Port: %s (Encoded: %b) [XY Rule: X First]", dest_x, dest_y, port_name, dest_port);
+
+        #10;
+        $display("--- Routing Tests Completed ---");
+        $finish;
+    end
+
+endmodule

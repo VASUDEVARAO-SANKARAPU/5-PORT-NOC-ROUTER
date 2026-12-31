@@ -1,0 +1,76 @@
+// Testbench for Module 4: 5x5 Crossbar Switch
+
+module tb_crossbar_switch;
+
+    parameter DATA_WIDTH = 32;
+
+    reg  [DATA_WIDTH-1:0] in_local, in_north, in_east, in_south, in_west;
+    reg  [2:0]            sel_out_local, sel_out_north, sel_out_east, sel_out_south, sel_out_west;
+    wire [DATA_WIDTH-1:0] out_local, out_north, out_east, out_south, out_west;
+
+    crossbar_switch #(
+        .DATA_WIDTH(DATA_WIDTH)
+    ) uut (
+        .in_local(in_local),
+        .in_north(in_north),
+        .in_east(in_east),
+        .in_south(in_south),
+        .in_west(in_west),
+        .sel_out_local(sel_out_local),
+        .sel_out_north(sel_out_north),
+        .sel_out_east(sel_out_east),
+        .sel_out_south(sel_out_south),
+        .sel_out_west(sel_out_west),
+        .out_local(out_local),
+        .out_north(out_north),
+        .out_east(out_east),
+        .out_south(out_south),
+        .out_west(out_west)
+    );
+
+    initial begin
+        $dumpfile("dump.vcd");
+        $dumpvars(0, tb_crossbar_switch);
+
+        // Assign distinct data pattern to each input port
+        in_local = 32'hAAAA_1111;
+        in_north = 32'hBBBB_2222;
+        in_east  = 32'hCCCC_3333;
+        in_south = 32'hDDDD_4444;
+        in_west  = 32'hEEEE_5555;
+
+        // Default all select signals to IDLE (3'b111)
+        sel_out_local = 3'b111;
+        sel_out_north = 3'b111;
+        sel_out_east  = 3'b111;
+        sel_out_south = 3'b111;
+        sel_out_west  = 3'b111;
+        #10;
+
+        // Test 1: Route Local -> East, North -> South, West -> Local
+        $display("--- Test Case 1: Switching Routing Connections ---");
+        sel_out_east  = 3'b000; // Local input to East output
+        sel_out_south = 3'b001; // North input to South output
+        sel_out_local = 3'b100; // West input to Local output
+        #10;
+        $display("Out East  (Expected AAAA1111): %h", out_east);
+        $display("Out South (Expected BBBB2222): %h", out_south);
+        $display("Out Local (Expected EEEE5555): %h", out_local);
+
+        // Test 2: Full Multicast Routing Test (Route East input to all outputs)
+        $display("\n--- Test Case 2: Multicast Route (East Input -> All Outputs) ---");
+        sel_out_local = 3'b010;
+        sel_out_north = 3'b010;
+        sel_out_east  = 3'b010;
+        sel_out_south = 3'b010;
+        sel_out_west  = 3'b010;
+        #10;
+        $display("All Outputs (Expected CCCC3333): Local=%h, North=%h, East=%h, South=%h, West=%h",
+                 out_local, out_north, out_east, out_south, out_west);
+
+        #10;
+        $display("--- Crossbar Switch Simulation Completed ---");
+        $finish;
+    end
+
+endmodule
